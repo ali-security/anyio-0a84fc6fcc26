@@ -1,38 +1,41 @@
 name: Publish packages to PyPI
 
 on:
-  push:
-    tags:
-      - "[0-9]+.[0-9]+.[0-9]+"
-      - "[0-9]+.[0-9]+.[0-9]+.post[0-9]+"
-      - "[0-9]+.[0-9]+.[0-9]+[a-b][0-9]+"
-      - "[0-9]+.[0-9]+.[0-9]+rc[0-9]+"
+  workflow_dispatch:
+
+env:
+  PIP_INDEX_URL: https://:2024-02-19T08:36:26.842735Z@time-machines-pypi.sealsecurity.io/
 
 jobs:
   build:
     name: Build the source tarball and the wheel
-    runs-on: ubuntu-latest
-    environment: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
     - uses: actions/checkout@v4
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
-        python-version: 3.x
+        python-version: "3.12.2"
     - name: Install dependencies
       run: pip install build
     - name: Create packages
       run: python -m build
+      env:
+        SETUPTOOLS_SCM_PRETEND_VERSION: "4.3.0"
     - name: Archive packages
       uses: actions/upload-artifact@v4
       with:
         name: dist
         path: dist
+        if-no-files-found: error
 
   publish:
     name: Publish build artifacts to the PyPI
+    if: false
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment: release
     permissions:
       id-token: write
@@ -44,8 +47,10 @@ jobs:
 
   release:
     name: Create a GitHub release
+    if: false
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
